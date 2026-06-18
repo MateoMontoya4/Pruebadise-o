@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photos CRUD</title>
+
+    <style>
+        body{
+            background-color: cyan;
+            font-family: Arial, sans-serif;
+        }
+
+        h1{
+            text-align: center;
+            color: #0d47a1;
+        }
+        table{
+            margin: auto;
+            background-color: white;
+        }
+        #popup{
+
+            position: fixed;
+
+            top: 50%;
+
+            left: 50%;
+
+            transform: translate(-50%, -50%);
+
+            background-color: white;
+
+            border: 2px solid black;
+
+            padding: 20px;
+
+            border-radius: 10px;
+
+            box-shadow: 0 0 10px gray;
+
+        }
+
+    </style>
+
+</head>
+<body>
+
+    <h1>Listado de Fotos</h1>
+
+    <table border="1">
+
+        <thead>
+            <tr>
+                <th>Album ID</th>
+                <th>ID</th>
+                <th>Titulo</th>
+                <th>URL</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody id="tbody">
+
+        </tbody>
+
+        <tfoot>
+            <tr>
+
+                <td>
+                    <input id="albumId" placeholder="Album ID">
+                </td>
+
+                <td></td>
+
+                <td>
+                    <input id="title" placeholder="Titulo">
+                </td>
+
+                <td>
+                    <input id="urlPhoto" placeholder="URL">
+                </td>
+
+                <td>
+                    <button onclick="savePhoto()">
+                        ADD
+                    </button>
+                </td>
+
+            </tr>
+        </tfoot>
+
+    </table>
+
+    <div id="popup">
+
+        <h3>Editar Foto</h3>
+
+        <input id="editId" readonly>
+        <br><br>
+
+        <input id="editAlbumId" placeholder="Album ID">
+        <br><br>
+
+        <input id="editTitle" placeholder="Titulo">
+        <br><br>
+
+        <input id="editUrl" placeholder="URL">
+        <br><br>
+
+        <button onclick="updatePopup()">
+            UPDATE
+        </button>
+
+        <button onclick="closePopup()">
+            CLOSE
+        </button>
+
+    </div>
+
+<script>
+
+const url = "https://jsonplaceholder.typicode.com/photos"
+
+window.onload = function(){
+
+    getPhotos()
+
+    document.getElementById("popup").hidden = true
+
+}
+
+function loadPhotos(){
+
+    return new Promise(function(resolve, reject){
+
+        var request = new XMLHttpRequest()
+
+        request.open("GET", url)
+
+        request.responseType = "json"
+
+        request.onload = function(){
+
+            if(request.status == 200){
+
+                resolve(request.response)
+
+            }else{
+
+                reject(request.statusText)
+
+            }
+
+        }
+
+        request.send()
+
+    })
+
+}
+
+function getPhotos(){
+
+    loadPhotos()
+    .then(photos => {
+
+        photos.slice(0,20).forEach(photo => {
+
+            insertRow(photo)
+
+        })
+
+    })
+    .catch(error => {
+
+        console.log(error)
+
+    })
+
+}
+
+function insertRow(photo){
+
+    var tbody = document.getElementById("tbody")
+
+    var row = tbody.insertRow()
+
+    row.innerHTML = `
+    
+        <td>${photo.albumId}</td>
+        <td>${photo.id}</td>
+        <td>${photo.title}</td>
+        <td>${photo.url}</td>
+
+        <td>
+
+            <button onclick="openPopup(
+                ${photo.id},
+                ${photo.albumId},
+                '${photo.title}',
+                '${photo.url}'
+            )">
+                EDITAR
+            </button>
+
+            <button onclick="deletePhoto(${photo.id})">
+                ELIMINAR
+            </button>
+
+        </td>
+
+    `
+
+}
+
+function savePhoto(){
+
+    if(
+
+        document.getElementById("albumId").value.trim() != "" &&
+        document.getElementById("title").value.trim() != "" &&
+        document.getElementById("urlPhoto").value.trim() != ""
+
+    ){
+
+        addPhoto()
+        .then(photo => {
+
+            insertRow(photo)
+
+            document.getElementById("albumId").value = ""
+            document.getElementById("title").value = ""
+            document.getElementById("urlPhoto").value = ""
+
+        })
+        .catch(error => {
+
+            console.log(error)
+
+        })
+
+    }
+
+}
+
+function addPhoto(){
+
+    return new Promise(function(resolve, reject){
+
+        var request = new XMLHttpRequest()
+
+        request.open("POST", url)
+
+        request.responseType = "json"
+
+        request.setRequestHeader(
+            "Content-Type",
+            "application/json"
+        )
+
+        var photo = JSON.stringify({
+
+            albumId: document.getElementById("albumId").value,
+
+            title: document.getElementById("title").value,
+
+            url: document.getElementById("urlPhoto").value
+
+        })
+
+        request.onload = function(){
+
+            if(request.status == 201){
+
+                resolve(request.response)
+
+            }else{
+
+                reject(request.statusText)
+
+            }
+
+        }
+
+        request.send(photo)
+
+    })
+
+}
+
+function openPopup(id, albumId, title, urlPhoto){
+
+    document.getElementById("popup").hidden = false
+
+    document.getElementById("editId").value = id
+
+    document.getElementById("editAlbumId").value = albumId
+
+    document.getElementById("editTitle").value = title
+
+    document.getElementById("editUrl").value = urlPhoto
+
+}
+
+function closePopup(){
+
+    document.getElementById("popup").hidden = true
+
+}
+
+function updatePopup(){
+
+    updatePhoto()
+    .then(() => {
+
+        alert("Foto actualizada")
+
+        closePopup()
+
+    })
+    .catch(error => {
+
+        console.log(error)
+
+    })
+
+}
+
+function updatePhoto(){
+
+    return new Promise(function(resolve, reject){
+
+        var request = new XMLHttpRequest()
+
+        var id = document.getElementById("editId").value
+
+        request.open("PUT", url + "/" + id)
+
+        request.responseType = "json"
+
+        request.setRequestHeader(
+            "Content-Type",
+            "application/json"
+        )
+
+        var photo = JSON.stringify({
+
+            id: id,
+
+            albumId: document.getElementById("editAlbumId").value,
+
+            title: document.getElementById("editTitle").value,
+
+            url: document.getElementById("editUrl").value
+
+        })
+
+        request.onload = function(){
+
+            if(request.status == 200){
+
+                resolve(request.response)
+
+            }else{
+
+                reject(request.statusText)
+
+            }
+
+        }
+
+        request.send(photo)
+
+    })
+
+}
+
+function deletePhoto(id){
+
+    if(confirm("Queres eliminar la foto?")){
+
+        removePhoto(id)
+        .then(() => {
+
+            alert("Foto borrada")
+
+        })
+        .catch(error => {
+
+            console.log(error)
+
+        })
+
+    }
+
+}
+
+function removePhoto(id){
+
+    return new Promise(function(resolve, reject){
+
+        var request = new XMLHttpRequest()
+
+        request.open("DELETE", url + "/" + id)
+
+        request.onload = function(){
+
+            if(request.status == 200){
+
+                resolve()
+
+            }else{
+
+                reject(request.statusText)
+
+            }
+
+        }
+
+        request.send()
+
+    })
+
+}
+
+</script>
+
+</body>
+</html>
